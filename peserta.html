@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truth or Dare - Peserta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .glow {
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .sparkle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: sparkle 2s infinite;
+        }
+        
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .bounce {
+            animation: bounce 1s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-8px); }
+            60% { transform: translateY(-4px); }
+        }
+        
+        .connection-pulse {
+            animation: connectionPulse 2s infinite;
+        }
+        
+        @keyframes connectionPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .mobile-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .text-6xl { font-size: 3rem; }
+            .text-5xl { font-size: 2.5rem; }
+            .text-4xl { font-size: 2rem; }
+            .text-3xl { font-size: 1.8rem; }
+            .text-2xl { font-size: 1.5rem; }
+            .text-xl { font-size: 1.2rem; }
+            
+            .p-8 { padding: 1.5rem; }
+            .p-6 { padding: 1rem; }
+            .py-8 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+            .mb-8 { margin-bottom: 1.5rem; }
+            .mb-6 { margin-bottom: 1rem; }
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .status-online { background-color: #10b981; }
+        .status-offline { background-color: #ef4444; }
+        .status-waiting { background-color: #f59e0b; }
+    </style>
+</head>
+<body class="overflow-x-hidden mobile-safe">
+    <!-- Background Particles -->
+    <div id="particles" class="fixed inset-0 pointer-events-none z-0"></div>
+    
+    <!-- Header -->
+    <div class="relative z-10 text-center py-6 px-4">
+        <h1 class="text-4xl md:text-6xl font-bold text-white mb-2 pulse-animation">🎮 Truth or Dare 🎮</h1>
+        <p class="text-lg md:text-xl text-purple-200">Mode Peserta</p>
+        <div class="mt-4 bg-white/20 backdrop-blur-sm rounded-full px-4 py-2 inline-block">
+            <span class="text-white font-semibold text-sm md:text-base">👥 Menunggu Admin</span>
+        </div>
+    </div>
+    
+    <!-- Connection Status -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 mb-6">
+        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center glow">
+            <div class="flex flex-col md:flex-row justify-center items-center space-y-2 md:space-y-0 md:space-x-6">
+                <div id="adminConnectionStatus" class="flex items-center space-x-2">
+                    <div class="status-indicator status-waiting connection-pulse"></div>
+                    <span class="text-yellow-300 font-semibold text-sm md:text-base">Mencari Admin...</span>
+                </div>
+                <div id="participantConnectionStatus" class="flex items-center space-x-2">
+                    <div class="status-indicator status-online"></div>
+                    <span class="text-green-300 font-semibold text-sm md:text-base">Peserta Online</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game Status Display -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+            <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center glow">
+                <div class="text-2xl md:text-3xl font-bold text-white" id="totalPlayers">0</div>
+                <div class="text-purple-200 text-xs md:text-sm">Total Pemain</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center glow">
+                <div class="text-2xl md:text-3xl font-bold text-white" id="currentRound">1</div>
+                <div class="text-purple-200 text-xs md:text-sm">Ronde</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 text-center glow col-span-2 md:col-span-2">
+                <div class="text-lg md:text-2xl font-bold text-yellow-300" id="currentPlayer">Menunggu...</div>
+                <div class="text-purple-200 text-xs md:text-sm">Pemain Aktif</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Game Display -->
+    <div id="gameDisplay" class="relative z-10 max-w-4xl mx-auto px-4 mb-6">
+        <!-- Waiting State -->
+        <div id="waitingState" class="bg-white/20 backdrop-blur-sm rounded-2xl p-6 md:p-8 text-center glow">
+            <div class="text-6xl md:text-8xl mb-4 bounce">⏳</div>
+            <h2 class="text-2xl md:text-3xl font-bold text-white mb-4">Menunggu Admin</h2>
+            <p class="text-purple-200 text-base md:text-lg mb-6">
+                Admin sedang menyiapkan permainan. Harap tunggu sebentar...
+            </p>
+            <div class="bg-white/10 rounded-xl p-4">
+                <div class="text-sm md:text-base text-purple-200">
+                    <p>🎯 Admin akan memilih pemain secara acak</p>
+                    <p>⚡ Kemudian menentukan Truth atau Dare</p>
+                    <p>🎉 Bersiaplah untuk bersenang-senang!</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Player Selected State -->
+        <div id="playerSelectedState" class="bg-gradient-to-r from-yellow-600/30 to-orange-600/30 backdrop-blur-sm rounded-2xl p-6 md:p-8 text-center glow slide-up hidden">
+            <div class="text-6xl md:text-8xl mb-4 bounce">👑</div>
+            <h2 class="text-2xl md:text-3xl font-bold text-yellow-300 mb-4">Pemain Terpilih!</h2>
+            <div class="bg-white/20 rounded-xl p-4 mb-6">
+                <div class="text-xl md:text-2xl font-bold text-white" id="selectedPlayerName">-</div>
+            </div>
+            <p class="text-yellow-200 text-base md:text-lg">
+                Admin sedang menentukan Truth atau Dare...
+            </p>
+        </div>
+        
+        <!-- Question Display State -->
+        <div id="questionState" class="bg-gradient-to-r from-purple-600/30 to-pink-600/30 backdrop-blur-sm rounded-2xl p-6 md:p-8 text-center glow slide-up hidden">
+            <div id="questionTypeDisplay" class="text-5xl md:text-6xl font-bold mb-6 bounce"></div>
+            <div class="bg-white/20 rounded-xl p-4 mb-6">
+                <div class="text-lg md:text-xl text-purple-200 mb-2">Untuk:</div>
+                <div class="text-xl md:text-2xl font-bold text-yellow-300" id="questionPlayerName">-</div>
+            </div>
+            <div id="questionText" class="text-xl md:text-2xl text-white mb-6 leading-relaxed font-medium"></div>
+            <div class="bg-white/10 rounded-xl p-4">
+                <p class="text-purple-200 text-sm md:text-base">
+                    💡 Jawab dengan jujur atau lakukan tantangan dengan semangat!
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Players List -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 mb-6">
+        <div class="bg-white/20 backdrop-blur-sm rounded-xl p-4 md:p-6">
+            <h3 class="text-xl md:text-2xl font-bold text-white mb-4 text-center">👥 Daftar Pemain</h3>
+            <div id="playersList" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-3">
+                <!-- Players will be populated here -->
+            </div>
+            <div id="noPlayers" class="text-center text-purple-200 py-6 md:py-8 text-sm md:text-base">
+                Belum ada pemain yang terdaftar
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game Instructions -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 mb-6">
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 md:p-6">
+            <h3 class="text-lg md:text-xl font-bold text-white mb-4 text-center">📋 Cara Bermain</h3>
+            <div class="grid md:grid-cols-2 gap-4 md:gap-6 text-purple-200 text-sm md:text-base">
+                <div class="bg-white/10 rounded-lg p-3 md:p-4">
+                    <h4 class="font-semibold text-white mb-2 flex items-center">
+                        <span class="text-xl md:text-2xl mr-2">🤔</span> TRUTH
+                    </h4>
+                    <p>Jawab pertanyaan dengan jujur dan terbuka. Tidak boleh berbohong!</p>
+                </div>
+                <div class="bg-white/10 rounded-lg p-3 md:p-4">
+                    <h4 class="font-semibold text-white mb-2 flex items-center">
+                        <span class="text-xl md:text-2xl mr-2">⚡</span> DARE
+                    </h4>
+                    <p>Lakukan tantangan yang diberikan dengan semangat dan sportif!</p>
+                </div>
+            </div>
+            <div class="mt-4 text-center">
+                <div class="text-purple-200 text-xs md:text-sm space-y-1">
+                    <p>• Tunggu giliran kalian dipilih oleh admin</p>
+                    <p>• Ikuti instruksi yang muncul di layar</p>
+                    <p>• Bersiaplah untuk bersenang-senang!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="relative z-10 text-center py-6 px-4">
+        <div class="text-purple-200 text-xs md:text-sm">
+            <p>Truth or Dare - Mode Peserta</p>
+            <p class="mt-2">Sinkronisasi Real-time dengan Admin</p>
+        </div>
+    </div>
+
+    <script>
+        class ParticipantView {
+            constructor() {
+                this.gameData = {
+                    players: [],
+                    currentRound: 1,
+                    selectedPlayer: null,
+                    gamePhase: 'setup',
+                    currentQuestion: null,
+                    currentQuestionType: null
+                };
+                
+                this.isAdminConnected = false;
+                this.connectionCheckInterval = null;
+                this.lastAdminHeartbeat = 0;
+                
+                // Initialize broadcast channel for real-time sync
+                this.broadcastChannel = new BroadcastChannel('truthOrDareGame');
+                this.setupBroadcastListeners();
+                
+                this.initializeView();
+                this.createParticles();
+                this.startConnectionCheck();
+                this.announceConnection();
+            }
+            
+            setupBroadcastListeners() {
+                this.broadcastChannel.addEventListener('message', (event) => {
+                    const { type, data } = event.data;
+                    
+                    switch (type) {
+                        case 'ADMIN_ONLINE':
+                            this.isAdminConnected = true;
+                            this.lastAdminHeartbeat = Date.now();
+                            this.gameData = { ...data };
+                            this.updateDisplay();
+                            this.updateConnectionStatus();
+                            this.showNotification('🟢 Admin terhubung!', 'success');
+                            break;
+                            
+                        case 'ADMIN_HEARTBEAT':
+                            this.isAdminConnected = true;
+                            this.lastAdminHeartbeat = Date.now();
+                            this.updateConnectionStatus();
+                            break;
+                            
+                        case 'GAME_STATE_UPDATE':
+                            if (this.isAdminConnected) {
+                                this.gameData = { ...data };
+                                this.updateDisplay();
+                                this.updateGameState();
+                            }
+                            break;
+                    }
+                });
+            }
+            
+            announceConnection() {
+                // Announce that participant is connected
+                this.broadcastChannel.postMessage({
+                    type: 'PARTICIPANT_CONNECTED',
+                    data: { timestamp: Date.now() }
+                });
+                
+                // Request current game state
+                this.broadcastChannel.postMessage({
+                    type: 'REQUEST_GAME_STATE',
+                    data: { timestamp: Date.now() }
+                });
+            }
+            
+            startConnectionCheck() {
+                // Check admin connection every 3 seconds
+                this.connectionCheckInterval = setInterval(() => {
+                    const now = Date.now();
+                    const timeSinceLastHeartbeat = now - this.lastAdminHeartbeat;
+                    
+                    if (timeSinceLastHeartbeat > 10000) { // 10 seconds timeout
+                        if (this.isAdminConnected) {
+                            this.isAdminConnected = false;
+                            this.updateConnectionStatus();
+                            this.showNotification('🔴 Koneksi admin terputus', 'error');
+                        }
+                    }
+                }, 3000);
+            }
+            
+            initializeView() {
+                this.updateDisplay();
+                this.updateConnectionStatus();
+            }
+            
+            updateConnectionStatus() {
+                const adminStatus = document.getElementById('adminConnectionStatus');
+                const adminIndicator = adminStatus.querySelector('.status-indicator');
+                const adminText = adminStatus.querySelector('span');
+                
+                if (this.isAdminConnected) {
+                    adminIndicator.className = 'status-indicator status-online';
+                    adminText.textContent = 'Admin Online';
+                    adminText.className = 'text-green-300 font-semibold text-sm md:text-base';
+                } else {
+                    adminIndicator.className = 'status-indicator status-waiting connection-pulse';
+                    adminText.textContent = 'Mencari Admin...';
+                    adminText.className = 'text-yellow-300 font-semibold text-sm md:text-base';
+                }
+            }
+            
+            updateDisplay() {
+                // Update stats
+                document.getElementById('totalPlayers').textContent = this.gameData.players.length;
+                document.getElementById('currentRound').textContent = this.gameData.currentRound;
+                document.getElementById('currentPlayer').textContent = this.gameData.selectedPlayer || 'Menunggu...';
+                
+                this.updatePlayersList();
+            }
+            
+            updateGameState() {
+                // Hide all states first
+                document.getElementById('waitingState').classList.add('hidden');
+                document.getElementById('playerSelectedState').classList.add('hidden');
+                document.getElementById('questionState').classList.add('hidden');
+                
+                switch (this.gameData.gamePhase) {
+                    case 'setup':
+                        document.getElementById('waitingState').classList.remove('hidden');
+                        break;
+                        
+                    case 'playerSelected':
+                        document.getElementById('selectedPlayerName').textContent = this.gameData.selectedPlayer;
+                        document.getElementById('playerSelectedState').classList.remove('hidden');
+                        break;
+                        
+                    case 'questionShown':
+                        if (this.gameData.currentQuestion) {
+                            const questionType = document.getElementById('questionTypeDisplay');
+                            questionType.textContent = this.gameData.currentQuestionType === 'TRUTH' ? '🤔 TRUTH' : '⚡ DARE';
+                            questionType.className = this.gameData.currentQuestionType === 'TRUTH' 
+                                ? 'text-5xl md:text-6xl font-bold mb-6 bounce text-blue-400' 
+                                : 'text-5xl md:text-6xl font-bold mb-6 bounce text-red-400';
+                            
+                            document.getElementById('questionPlayerName').textContent = this.gameData.selectedPlayer;
+                            document.getElementById('questionText').textContent = this.gameData.currentQuestion.text;
+                            document.getElementById('questionState').classList.remove('hidden');
+                        }
+                        break;
+                }
+            }
+            
+            updatePlayersList() {
+                const playersListElement = document.getElementById('playersList');
+                const noPlayersElement = document.getElementById('noPlayers');
+                
+                if (this.gameData.players.length === 0) {
+                    playersListElement.innerHTML = '';
+                    noPlayersElement.classList.remove('hidden');
+                    return;
+                }
+                
+                noPlayersElement.classList.add('hidden');
+                playersListElement.innerHTML = '';
+                
+                this.gameData.players.forEach((player) => {
+                    const playerElement = document.createElement('div');
+                    const isActive = player === this.gameData.selectedPlayer;
+                    
+                    playerElement.className = `p-2 md:p-3 rounded-lg text-center transition-all duration-300 ${
+                        isActive 
+                            ? 'bg-yellow-400/30 text-yellow-300 font-bold border-2 border-yellow-400 pulse-animation' 
+                            : 'bg-white/10 text-white'
+                    }`;
+                    
+                    playerElement.innerHTML = `
+                        <div class="text-base md:text-lg">${isActive ? '👑' : '👤'}</div>
+                        <div class="text-xs md:text-sm font-medium">${player}</div>
+                    `;
+                    
+                    playersListElement.appendChild(playerElement);
+                });
+            }
+            
+            showNotification(message, type) {
+                // Create notification element
+                const notification = document.createElement('div');
+                notification.className = `fixed top-4 right-4 z-50 p-3 md:p-4 rounded-lg font-semibold text-white transform translate-x-full transition-transform duration-300 text-sm md:text-base ${
+                    type === 'success' ? 'bg-green-500' : 'bg-red-500'
+                }`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                // Show notification
+                setTimeout(() => {
+                    notification.classList.remove('translate-x-full');
+                }, 100);
+                
+                // Hide notification
+                setTimeout(() => {
+                    notification.classList.add('translate-x-full');
+                    setTimeout(() => {
+                        if (document.body.contains(notification)) {
+                            document.body.removeChild(notification);
+                        }
+                    }, 300);
+                }, 3000);
+            }
+            
+            createParticles() {
+                const particles = document.getElementById('particles');
+                const particleCount = window.innerWidth < 768 ? 15 : 25; // Fewer particles on mobile
+                
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'sparkle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 2 + 's';
+                    particles.appendChild(particle);
+                }
+            }
+        }
+        
+        // Initialize participant view when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ParticipantView();
+        });
+        
+        // Handle page visibility change
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                // Page became visible, reconnect
+                setTimeout(() => {
+                    if (window.participantView) {
+                        window.participantView.announceConnection();
+                    }
+                }, 500);
+            }
+        });
+        
+        // Handle page unload
+        window.addEventListener('beforeunload', () => {
+            // Announce disconnection
+            if (window.participantView && window.participantView.broadcastChannel) {
+                window.participantView.broadcastChannel.postMessage({
+                    type: 'PARTICIPANT_DISCONNECTED',
+                    data: { timestamp: Date.now() }
+                });
+            }
+        });
+        
+        // Add dynamic background effects (reduced for mobile performance)
+        setInterval(() => {
+            const particles = document.querySelectorAll('.sparkle');
+            particles.forEach(particle => {
+                if (Math.random() < 0.05) { // Reduced frequency for mobile
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                }
+            });
+        }, 5000);
+        
+        // Mobile touch optimizations
+        if ('ontouchstart' in window) {
+            document.body.style.webkitTouchCallout = 'none';
+            document.body.style.webkitUserSelect = 'none';
+            document.body.style.userSelect = 'none';
+        }
+    </script>
+</body>
+</html>
